@@ -49,6 +49,18 @@ Your text here. Inline math like $$ \omega = dx \wedge dy $$ works too.
 
 ### Adding a lecture-notes PDF as a post
 
+**Easiest:** in Terminal, inside the site folder, run
+
+```
+bin/new-pdf-post
+```
+
+It asks for the PDF (you can drag it in from Finder), a title, a date (press Enter for today)
+and a one-line description. Then it copies the PDF into `assets/pdf`, creates the post, and
+offers to publish it for you.
+
+**By hand:**
+
 1. Upload the PDF to `assets/pdf`, for example `assets/pdf/my_notes.pdf`.
 2. Create a post whose header has a `redirect` line, so clicking the post opens the PDF:
 

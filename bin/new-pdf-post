@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+#
+# Adds a PDF to the blog as a new post.
+#
+# Run it from anywhere inside the site folder:
+#     bin/new-pdf-post
+# It asks for the PDF, a title, a date and a one-line description, copies the
+# PDF into assets/pdf, creates the post in _posts, and (if you say yes)
+# commits and pushes so the site updates.
+#
+# You can also give the PDF path up front:
+#     bin/new-pdf-post ~/Downloads/my_notes.pdf
+
+set -euo pipefail
+
+# Always work from the top of the site folder.
+cd "$(git rev-parse --show-toplevel)"
+
+ask() {  # ask "Question" "default" -> prints the answer (or the default)
+  local answer
+  if [ -n "${2:-}" ]; then
+    read -r -p "$1 [$2]: " answer
+    echo "${answer:-$2}"
+  else
+    read -r -p "$1: " answer
+    echo "$answer"
+  fi
+}
+
+# Turn "A Title: With Stuff!" into "a_title_with_stuff"
+slugify() {
+  echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+//; s/_+$//'
+}
+
+# --- 1. The PDF ------------------------------------------------------------
+pdf="${1:-}"
+if [ -z "$pdf" ]; then
+  echo "Tip: you can drag the PDF from Finder into this window instead of typing its path."
+  pdf="$(ask "Path to the PDF")"
+fi
+# Clean up what Finder drag-and-drop pastes: surrounding quotes, "\ " for
+# spaces, a trailing space, and a leading ~.
+pdf="${pdf%"${pdf##*[![:space:]]}"}"
+pdf="${pdf#\'}"; pdf="${pdf%\'}"; pdf="${pdf#\"}"; pdf="${pdf%\"}"
+pdf="${pdf//\\ / }"
+pdf="${pdf/#\~/$HOME}"
+if [ ! -f "$pdf" ]; then
+  echo "Couldn't find a file at: $pdf" >&2
+  exit 1
+fi
+
+# --- 2. The details --------------------------------------------------------
+title="$(ask "Title (as it should appear on the blog)")"
+while [ -z "$title" ]; do title="$(ask "Title can't be empty. Title")"; done
+
+date="$(ask "Date (YYYY-MM-DD)" "$(date +%Y-%m-%d)")"
+if ! [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+  echo "The date should look like 2026-12-11." >&2
+  exit 1
+fi
+
+description="$(ask "One-line description (shown under the title)")"
+
+slug="$(slugify "$title")"
+pdf_name="$(ask "File name for the PDF on the site" "$slug.pdf")"
+pdf_dest="assets/pdf/$pdf_name"
+post_file="_posts/$date-${slug//_/-}.md"
+
+if [ -e "$pdf_dest" ]; then
+  echo "There is already a file at $pdf_dest. Pick a different file name." >&2
+  exit 1
+fi
+if [ -e "$post_file" ]; then
+  echo "There is already a post at $post_file." >&2
+  exit 1
+fi
+
+# Escape double quotes so the title/description can contain them.
+title_q="${title//\"/\\\"}"
+description_q="${description//\"/\\\"}"
+
+# --- 3. Create the files ---------------------------------------------------
+mkdir -p assets/pdf _posts
+cp "$pdf" "$pdf_dest"
+cat > "$post_file" <<POST
+---
+layout: post
+title: "$title_q"
+date: $date
+description: "$description_q"
+redirect: /$pdf_dest
+---
+POST
+
+echo
+echo "Created:"
+echo "  $pdf_dest"
+echo "  $post_file"
+echo
+
+# --- 4. Publish ------------------------------------------------------------
+publish="$(ask "Publish now (commit and push)? y/n" "y")"
+if [[ "$publish" =~ ^[Yy] ]]; then
+  git add "$pdf_dest" "$post_file"
+  git commit -m "Add post: $title"
+  git push
+  echo
+  echo "Pushed! The site will update in about 2 minutes."
+  echo "Progress: https://github.com/mar-celine/mar-celine/actions"
+else
+  echo "Not published. When you're ready, run:"
+  echo "  git add \"$pdf_dest\" \"$post_file\" && git commit -m \"Add post: $title\" && git push"
+fi
