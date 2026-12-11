@@ -1,0 +1,51 @@
+# Builds the site and publishes it to GitHub Pages every time something
+# changes on the `main` branch. You shouldn't need to edit this file.
+name: Build and publish site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      JEKYLL_ENV: production
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install ImageMagick (makes smaller copies of images)
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true # reads the Ruby version from .ruby-version
+      - name: Build the site
+        run: bundle exec jekyll build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    # Only publish from main, not from pull requests.
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

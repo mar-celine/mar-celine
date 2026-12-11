@@ -2,24 +2,39 @@
 layout: about
 title: about
 permalink: /
-subtitle: <a href='#'>Affiliations</a>. Address. Contacts. Moto. Etc.
+subtitle: Postdoctoral Research Associate, Cal State Fullerton
 
 profile:
   align: right
   image: prof_pic.jpg
   image_circular: false # crops the image to make it circular
   address: >
-    <p>555 your office number</p>
-    <p>123 your address street</p>
-    <p>Your City, State 12345</p>
+    <p>Marceline. She is a fan of handwriting, diagrams, and physics.</p>
 
-news: true  # includes a list of news items
-selected_papers: true # includes a list of papers marked as "selected={true}"
+news: false  # includes a list of news items
+selected_papers: false # includes a list of papers marked as "selected={true}"
 social: true  # includes social icons at the bottom of the page
 ---
 
-Write your biography here. Tell the world about yourself. Link to your favorite [subreddit](http://reddit.com). You can put a picture in, too. The code is already in, just name your picture `prof_pic.jpg` and put it in the `img/` folder.
+Hi everyone! I am a Postdoctoral Research Associate at Cal State Fullerton's
+Nicholas and Lee Begovich Center for Gravitational-Wave Physics and Astronomy.
+I am also a member of the
+[Simulating eXtreme Spacetimes](https://black-holes.org) and
+[LIGO](https://ligo.org) collaborations. My previous PhD work at Cornell
+University was
+in [numerical relativity and beyond-GR waveform modeling](https://ecommons.cornell.edu/handle/1813/110515)
+under my advisor Prof. Saul Teukolsky. My current research interests involve in preparing the next-
+generation code [SpECTRE](https://github.com/sxs-collaboration/spectre) to
+simulate black holes and using Bayesian parameter estimation to help constrain our
+estimates on the size of beyond-GR parameters.
 
-Put your address / P.O. box / other info right below your picture. You can also disable any these elements by editing `profile` property of the YAML header of your `_pages/about.md`. Edit `_bibliography/papers.bib` and Jekyll will render your [publications page](/al-folio/publications/) automatically.
+Other academic/adjacent interests of mine involve teaching General Relativity
+and related topics to undergraduate researchers via informal, interactive
+lessons that refine how one intuits and interrogates the physical principles
+at play in a particular physics problem. Lecture notes are featured in a
+[blog](blog) I maintain.
 
-Link to your social media connections, too. This theme is set up to use [Font Awesome icons](http://fortawesome.github.io/Font-Awesome/) and [Academicons](https://jpswalsh.github.io/academicons/), like the ones below. Add your Facebook, Twitter, LinkedIn, Google Scholar, or just disable all of them.
+As a transgender woman of color, I am also interested in understanding,
+confronting, and dismantling sources of inequality in academia. I aspire to be
+a good mentor and role model to those who might not otherwise believe they have
+a place in the field, as past role models have been to me.
