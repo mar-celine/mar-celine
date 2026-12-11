@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 #
-# Adds a PDF to the blog as a new post.
+# Adds one or more PDFs to the blog as new posts.
 #
 # Run it from anywhere inside the site folder:
 #     bin/new-pdf-post
-# It asks for the PDF, a title, a date and a one-line description, copies the
-# PDF into assets/pdf, creates the post in _posts, and (if you say yes)
-# commits and pushes so the site updates.
+# When it asks, drag one or several PDFs from Finder into the window and press
+# Enter. For each PDF it asks for a title, a date and a one-line description,
+# copies the PDF into assets/pdf and creates the post in _posts. At the end it
+# offers to commit and push everything at once so the site updates.
 #
-# You can also give the PDF path up front:
-#     bin/new-pdf-post ~/Downloads/my_notes.pdf
+# You can also give the PDFs up front:
+#     bin/new-pdf-post ~/Downloads/notes1.pdf ~/Downloads/notes2.pdf
 
 set -euo pipefail
 
@@ -32,57 +33,72 @@ slugify() {
   echo "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/_/g; s/^_+//; s/_+$//'
 }
 
-# --- 1. The PDF ------------------------------------------------------------
-pdf="${1:-}"
-if [ -z "$pdf" ]; then
-  echo "Tip: you can drag the PDF from Finder into this window instead of typing its path."
-  pdf="$(ask "Path to the PDF")"
+# --- 1. The PDFs -----------------------------------------------------------
+pdfs=()
+if [ $# -gt 0 ]; then
+  pdfs=("$@")
+else
+  echo "Drag one or more PDFs from Finder into this window, then press Enter."
+  line="$(ask "PDF(s)")"
+  # Split what Finder pastes ("My\ Notes.pdf" or 'My Notes.pdf', separated by
+  # spaces) into one path per line. xargs understands the quoting.
+  while IFS= read -r p; do
+    [ -n "$p" ] && pdfs+=("$p")
+  done < <(printf '%s\n' "$line" | xargs -n1 printf '%s\n')
 fi
-# Clean up what Finder drag-and-drop pastes: surrounding quotes, "\ " for
-# spaces, a trailing space, and a leading ~.
-pdf="${pdf%"${pdf##*[![:space:]]}"}"
-pdf="${pdf#\'}"; pdf="${pdf%\'}"; pdf="${pdf#\"}"; pdf="${pdf%\"}"
-pdf="${pdf//\\ / }"
-pdf="${pdf/#\~/$HOME}"
-if [ ! -f "$pdf" ]; then
-  echo "Couldn't find a file at: $pdf" >&2
+if [ ${#pdfs[@]} -eq 0 ]; then
+  echo "No PDF given." >&2
   exit 1
 fi
 
-# --- 2. The details --------------------------------------------------------
-title="$(ask "Title (as it should appear on the blog)")"
-while [ -z "$title" ]; do title="$(ask "Title can't be empty. Title")"; done
+# Expand a leading ~ and check every file exists before asking anything else.
+for i in "${!pdfs[@]}"; do
+  pdfs[$i]="${pdfs[$i]/#\~/$HOME}"
+  if [ ! -f "${pdfs[$i]}" ]; then
+    echo "Couldn't find a file at: ${pdfs[$i]}" >&2
+    exit 1
+  fi
+done
 
-date="$(ask "Date (YYYY-MM-DD)" "$(date +%Y-%m-%d)")"
-if ! [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-  echo "The date should look like 2026-12-11." >&2
-  exit 1
-fi
+# --- 2. One post per PDF ---------------------------------------------------
+created=()
+titles=()
+n=0
+for pdf in "${pdfs[@]}"; do
+  n=$((n + 1))
+  echo
+  echo "=== PDF $n of ${#pdfs[@]}: $(basename "$pdf")"
 
-description="$(ask "One-line description (shown under the title)")"
+  title="$(ask "Title (as it should appear on the blog)")"
+  while [ -z "$title" ]; do title="$(ask "Title can't be empty. Title")"; done
 
-slug="$(slugify "$title")"
-pdf_name="$(ask "File name for the PDF on the site" "$slug.pdf")"
-pdf_dest="assets/pdf/$pdf_name"
-post_file="_posts/$date-${slug//_/-}.md"
+  date="$(ask "Date (YYYY-MM-DD)" "$(date +%Y-%m-%d)")"
+  while ! [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; do
+    date="$(ask "The date should look like 2026-12-11. Date" "$(date +%Y-%m-%d)")"
+  done
 
-if [ -e "$pdf_dest" ]; then
-  echo "There is already a file at $pdf_dest. Pick a different file name." >&2
-  exit 1
-fi
-if [ -e "$post_file" ]; then
-  echo "There is already a post at $post_file." >&2
-  exit 1
-fi
+  description="$(ask "One-line description (shown under the title)")"
 
-# Escape double quotes so the title/description can contain them.
-title_q="${title//\"/\\\"}"
-description_q="${description//\"/\\\"}"
+  slug="$(slugify "$title")"
+  pdf_name="$(ask "File name for the PDF on the site" "$slug.pdf")"
+  while [ -e "assets/pdf/$pdf_name" ]; do
+    pdf_name="$(ask "assets/pdf/$pdf_name already exists. Pick another file name")"
+  done
+  pdf_dest="assets/pdf/$pdf_name"
 
-# --- 3. Create the files ---------------------------------------------------
-mkdir -p assets/pdf _posts
-cp "$pdf" "$pdf_dest"
-cat > "$post_file" <<POST
+  post_file="_posts/$date-${slug//_/-}.md"
+  if [ -e "$post_file" ]; then
+    echo "There is already a post at $post_file, so this PDF was skipped." >&2
+    continue
+  fi
+
+  # Escape double quotes so the title/description can contain them.
+  title_q="${title//\"/\\\"}"
+  description_q="${description//\"/\\\"}"
+
+  mkdir -p assets/pdf _posts
+  cp "$pdf" "$pdf_dest"
+  cat > "$post_file" <<POST
 ---
 layout: post
 title: "$title_q"
@@ -91,23 +107,34 @@ description: "$description_q"
 redirect: /$pdf_dest
 ---
 POST
+  created+=("$pdf_dest" "$post_file")
+  titles+=("$title")
+  echo "Created $pdf_dest and $post_file"
+done
+
+if [ ${#created[@]} -eq 0 ]; then
+  echo "Nothing was added."
+  exit 0
+fi
+
+# --- 3. Publish ------------------------------------------------------------
+if [ ${#titles[@]} -eq 1 ]; then
+  message="Add post: ${titles[0]}"
+else
+  message="Add ${#titles[@]} posts: $(printf '%s; ' "${titles[@]}")"
+  message="${message%; }"
+fi
 
 echo
-echo "Created:"
-echo "  $pdf_dest"
-echo "  $post_file"
-echo
-
-# --- 4. Publish ------------------------------------------------------------
 publish="$(ask "Publish now (commit and push)? y/n" "y")"
 if [[ "$publish" =~ ^[Yy] ]]; then
-  git add "$pdf_dest" "$post_file"
-  git commit -m "Add post: $title"
+  git add "${created[@]}"
+  git commit -m "$message"
   git push
   echo
   echo "Pushed! The site will update in about 2 minutes."
   echo "Progress: https://github.com/mar-celine/mar-celine/actions"
 else
-  echo "Not published. When you're ready, run:"
-  echo "  git add \"$pdf_dest\" \"$post_file\" && git commit -m \"Add post: $title\" && git push"
+  echo "Not published. The new files are in place; when you're ready, run:"
+  echo "  git add assets/pdf _posts && git commit -m \"Add posts\" && git push"
 fi

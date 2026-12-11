@@ -55,7 +55,7 @@ Your text here. Inline math like $$ \omega = dx \wedge dy $$ works too.
 bin/new-pdf-post
 ```
 
-It asks for the PDF (you can drag it in from Finder), a title, a date (press Enter for today)
+It asks for the PDF (you can drag one or several in from Finder at once), and for each one a title, a date (press Enter for today)
 and a one-line description. Then it copies the PDF into `assets/pdf`, creates the post, and
 offers to publish it for you.
 
