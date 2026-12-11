@@ -18,12 +18,13 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 ask() {  # ask "Question" "default" -> prints the answer (or the default)
+  # -e turns on normal line editing, so the arrow keys move the cursor.
   local answer
   if [ -n "${2:-}" ]; then
-    read -r -p "$1 [$2]: " answer
+    read -e -r -p "$1 [$2]: " answer
     echo "${answer:-$2}"
   else
-    read -r -p "$1: " answer
+    read -e -r -p "$1: " answer
     echo "$answer"
   fi
 }
