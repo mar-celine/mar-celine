@@ -34,6 +34,16 @@ jobs:
           bundler-cache: true # reads the Ruby version from .ruby-version
       - name: Build the site
         run: bundle exec jekyll build
+      # The demo lives in its own repo. This puts its latest version at /coulomb-law-demo/.
+      - name: Get the Coulomb's law demo
+        uses: actions/checkout@v7
+        with:
+          repository: mar-celine/coulomb-law-demo
+          path: coulomb-law-demo
+      - name: Add the demo to the site
+        run: |
+          rm -rf coulomb-law-demo/.git
+          mv coulomb-law-demo _site/coulomb-law-demo
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

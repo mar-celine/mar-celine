@@ -18,6 +18,7 @@ Source files for Marceline Steffano Bonilla's website, built with
 | Name, email, blog title, site-wide settings | `_config.yml` |
 | Blog posts | the `_posts` folder |
 | Unfinished posts (not shown on the site) | the `_drafts` folder |
+| The demos page | `_pages/demos.md` |
 | Lecture PDFs | the `assets/pdf` folder |
 
 ## Editing on github.com (easiest)
@@ -78,6 +79,20 @@ redirect: /assets/pdf/my_notes.pdf
 
 Files in `_drafts` are not published. When a draft is ready, move it into `_posts` and add
 the date to the front of its file name.
+
+## Updating the Coulomb's law demo
+
+The demo's files live in their own repo,
+[coulomb-law-demo](https://github.com/mar-celine/coulomb-law-demo). Each time this site is
+published, it picks up the latest version and puts it at `/coulomb-law-demo/`. Pushing to the
+demo repo doesn't publish this site by itself, so after changing the demo, run this here:
+
+```
+git commit --allow-empty -m "Update demo"
+git push
+```
+
+The demo doesn't appear in a preview on your own computer, only on the published site.
 
 ## Previewing on your own computer (optional)
 
